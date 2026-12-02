@@ -4,6 +4,8 @@ Target: the Windows C adapter at team revision `befe4dcb28894a3d4cf6da1704bf4f2a
 
 ## Model ABI
 
+The production path is entirely native: C event collection → ONNX Runtime C API → C alert policy. No browser, HTTP server, JavaScript or WASM is required. `dist/model/inspector.onnx` is an optional visualization artifact with extra outputs; do not use it in the fixed single-output C adapter.
+
 - Load `dist/model/keyper-context-timing.onnx` with the adjacent INI.
 - Input `events`, float32 `[1,32,2]`. Channels are `[(delta_us / 1000.0) / 100.0, key_action]`. Per window, the first delta is zero. Down is 1, up is 0. Use window 32, stride 16, reset for gaps greater than 3 s.
 - Output `risk_score`, float32 `[1,1]`, finite [0,1]. Use the INI threshold for the selected sensitivity. Keep the ONNX score an advisory timing score.

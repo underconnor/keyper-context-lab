@@ -3,59 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Keyper 입력 전처리, ONNX 모델, C 경보 판단 흐름">
+  <meta name="description" content="C 프로그램의 입력 텐서부터 ONNX의 실제 특성, 가중치와 출력까지 따라가는 Keyper 모델 시각화">
   <title>모델 구조 · Keyper Context Lab</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./model-view.css">
 </head>
 <body>
-<main>
+<main class="model-main">
   <header class="top">
     <a href="./" class="brand"><span class="mark" aria-hidden="true">K</span> Keyper</a>
     <nav aria-label="주 메뉴"><a href="./">입력 비교</a><a href="./model.html" aria-current="page">모델 구조</a></nav>
+    <span id="model-status" role="status">모델 불러오는 중</span>
   </header>
-  <h1>모델 구조</h1>
-  <p class="intro">ONNX의 타이밍 점수와 Windows C 프로그램의 관측 신호가 경보 판단에서 만납니다.</p>
-
-  <section class="panel flow-diagram" aria-label="Keyper 모델과 경보 데이터 흐름">
-    <div class="flow-lane timing-lane">
-      <h2>ONNX 모델</h2>
-      <ol class="flow-nodes">
-        <li><strong>키 이벤트 32개</strong><span>장치별로 간격과 누름·뗌을 모아 <code>[1, 32, 2]</code> 텐서를 만듭니다.</span></li>
-        <li class="flow-arrow" aria-hidden="true">→</li>
-        <li><strong>타이밍 특성 5개</strong><span>전체와 짧은 구간의 속도·변동, 누름과 뗌의 비율 차이를 계산합니다.</span></li>
-        <li class="flow-arrow" aria-hidden="true">→</li>
-        <li><strong>로지스틱 회귀</strong><span>특성에 가중치를 곱해 더하고, 시그모이드로 0~1 점수를 냅니다.</span></li>
-      </ol>
+  <div class="model-heading"><div><p class="eyebrow">INSIDE THE MODEL</p><h1>입력에서 점수까지</h1></div><span class="model-tag">로지스틱 회귀 · 특성 5개</span></div>
+  <p class="intro">C 프로그램이 만든 입력이 ONNX 안에서 어떻게 계산되는지, 실제 숫자를 따라가 보세요.</p>
+  <div class="native-strip"><strong>C 프로그램 안에서 실행</strong><span>장치별 입력 수집 → 텐서 → ONNX Runtime C API → 점수·경보</span><small>브라우저와 서버는 실제 프로그램의 실행에 필요하지 않습니다.</small></div>
+  <section class="panel visual-panel" aria-label="모델 연산 시각화">
+    <div class="visual-toolbar">
+      <label for="trace-sample">살펴볼 입력 <select id="trace-sample" disabled></select></label>
+      <div class="play-controls"><button id="play" class="primary" disabled>계산 재생</button><button id="next-step" disabled>다음 단계</button><button id="show-all" disabled>전체 보기</button></div>
     </div>
-    <div class="flow-lane context-lane">
-      <h2>Windows C 프로그램</h2>
-      <ol class="flow-nodes">
-        <li><strong>Windows 관측 신호</strong><span>키보드별 연결·조합키와 PowerShell 등 셸 시작 기록을 받아옵니다.</span></li>
-        <li class="flow-arrow" aria-hidden="true">→</li>
-        <li><strong>시각 대조</strong><span>Windows 이벤트 로그의 시작 시각을 입력 관측 시각과 대조합니다.</span></li>
-        <li class="flow-arrow" aria-hidden="true">→</li>
-        <li><strong>후보 장치 판별</strong><span>조건에 맞는 장치가 하나인지 확인합니다.</span></li>
-      </ol>
+    <div class="step-tabs" role="group" aria-label="계산 단계">
+      <button data-step="0" disabled>입력 32개</button><button data-step="1" disabled>특성 5개</button><button data-step="2" disabled>가중치 곱하기</button><button data-step="3" disabled>모두 더하기</button><button data-step="4" disabled>점수 출력</button>
     </div>
-    <div class="flow-join" aria-hidden="true"><span></span></div>
-    <div class="flow-end">
-      <h2>경보 판단</h2>
-      <p>타이밍 점수와 관측 신호를 결합해 어떤 근거로 경보가 났는지 표시합니다.</p>
-      <ul><li>관찰</li><li>타이밍 경보</li><li>연결·조합키 주의</li><li>복합 경보</li></ul>
+    <div class="diagram-scroll" tabindex="0" role="region" aria-label="모델 그래프. 작은 화면에서는 가로로 스크롤하세요.">
+      <svg id="network" viewBox="0 0 1230 535" aria-labelledby="graph-title graph-desc">
+        <title id="graph-title">Keyper 모델 구조</title><desc id="graph-desc">입력 행렬에서 다섯 특성으로, 각 특성과 가중치의 곱에서 합산과 시그모이드 출력으로 이어집니다. 노드를 선택하면 실제 값을 확인할 수 있습니다.</desc>
+        <defs><pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#244057"/></pattern></defs>
+        <rect width="1230" height="535" fill="url(#dots)"/>
+        <g id="wires"></g><g id="input-layer"></g><g id="feature-layer"></g><g id="weight-layer"></g><g id="sum-layer"></g><g id="output-layer"></g>
+      </svg>
     </div>
+    <div class="visual-legend"><span><i class="legend-teal"></i>입력·중간값</span><span><i class="legend-blue"></i>합계를 낮추는 기여</span><span><i class="legend-orange"></i>합계를 높이는 기여</span><span>선의 굵기 = 기여의 크기</span></div>
+    <div id="step-explanation" class="step-explanation" aria-live="polite">준비 중입니다.</div>
   </section>
-
-  <section class="panel wide model-notes" aria-labelledby="inputs-detail">
-    <h2 id="inputs-detail">모델이 계산하는 값</h2>
-    <dl>
-      <div><dt>전체 속도와 변동</dt><dd>구간 전체의 평균 간격과 상대적 변동을 계산합니다.</dd></div>
-      <div><dt>짧은 구간의 속도와 변동</dt><dd>31개 간격 중 짧은 24개를 따로 요약합니다.</dd></div>
-      <div><dt>누름·뗌의 비율 차이</dt><dd>누름이 50%에서 얼마나 벗어나는지 계산합니다.</dd></div>
-    </dl>
-    <a href="./#explorer">입력 데이터와 가중치 보기</a>
-  </section>
-  <footer><a href="./">입력 비교로 돌아가기</a><a href="./model/keyper-context-timing.onnx" download>ONNX 받기</a><a href="./data/evaluation.json">평가 자료</a></footer>
+  <div class="inspector-grid">
+    <section class="panel detail-panel" aria-labelledby="detail-title">
+      <p class="eyebrow">SELECTED VALUE</p><h2 id="detail-title">입력 이벤트 1</h2><p id="detail-body"></p><code id="detail-formula"></code>
+      <div id="edit-event"><label for="event-ms">선택한 이벤트의 간격 <output id="event-ms-value"></output> ms</label><input type="range" id="event-ms" min="0" max="500" step="0.1" aria-label="선택한 이벤트의 간격 (ms)"><p class="meta">간격을 움직이면 같은 모델의 점수도 바뀝니다. 첫 이벤트의 간격은 0으로 고정됩니다.</p><button id="restore-sample">원래 입력으로 복원</button></div>
+    </section>
+    <section class="panel trace-result" aria-labelledby="result-title">
+      <p class="eyebrow">MODEL OUTPUT</p><h2 id="result-title">C로 돌아오는 타이밍 점수</h2>
+      <div class="trace-number"><output id="trace-score">—</output><span>/ 100</span></div>
+      <div class="trace-meter"><span id="trace-fill"></span><i id="trace-threshold"></i></div>
+      <p id="trace-decision">계산 대기</p><p class="meta">공격 확률이 아닌, 합성 패턴을 학습한 모델의 점수입니다.</p>
+      <dl class="native-values"><div><dt>출력</dt><dd>risk_score · float32 [1,1]</dd></div><div><dt>원본과 중간값 출력판의 차이</dt><dd id="trace-check">—</dd></div></dl>
+    </section>
+  </div>
+  <section class="panel wide" aria-labelledby="native-context"><h2 id="native-context">PowerShell 실행·연결 직후 동작은 C에서 함께 판단</h2><p>이 ONNX에는 시간 간격과 누름·뗌이 들어갑니다. 셸 실행, 연결 직후의 조합키, 후보 장치가 하나인지 여부는 C 프로그램의 관측 정보로 받아 모델 점수와 함께 경보를 판단합니다.</p></section>
+  <details class="panel wide" id="numeric-details"><summary>모든 값과 계산식 펼치기</summary><div class="table-wrap"><table><thead><tr><th>특성</th><th>특성값 x</th><th>학습한 가중치 w</th><th>기여 x × w</th></tr></thead><tbody id="trace-table"></tbody></table></div><p id="sum-formula" class="formula"></p><p class="meta">표시값은 소수점 아래를 반올림합니다. 중간값은 동일한 그래프에 출력을 추가한 시각화용 사본에서 읽고, 최종 점수는 원본 ONNX로 계산합니다. 연결선은 데이터 흐름이며 Attention이 아닙니다.</p></details>
+  <footer><a href="./">입력 비교</a><a href="./model/keyper-context-timing.onnx" download>ONNX 받기</a><a href="./model/keyper-context-timing.ini" download>C 입력 계약 INI</a><span>기존 모델·가중치 유지</span></footer>
 </main>
+<script type="module" src="./model-view.mjs"></script>
 </body>
 </html>

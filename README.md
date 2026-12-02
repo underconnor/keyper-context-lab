@@ -1,6 +1,8 @@
 # Keyper Context Lab
 
-직접 타이핑과 합성 입력을 브라우저의 같은 ONNX 모델에 넣어 비교한다. **입력 비교**에서 진행률과 위험 점수 바, 추론 시간, 이벤트 32개와 실제 ONNX 입력값을 확인할 수 있다. **모델 구조**에서는 ONNX 입력 처리와 Windows 관측 신호가 경보 판단에서 만나는 흐름을 볼 수 있다. 타이핑 데이터는 현재 브라우저 메모리에서 처리된다.
+실제 Keyper 실행 구조는 **C 프로그램 → ONNX Runtime C API → 점수·경보**다. C 프로그램은 ONNX와 INI를 로컬에서 읽으며 웹이나 서버를 필요로 하지 않는다. 장치마다 입력 버퍼를 분리하고 ORT 세션 하나를 분석 워커에서 재사용한다. 자세한 계약은 [C 인수인계](integration/HANDOFF.md)를 따른다.
+
+이 저장소의 웹 화면은 팀 설명과 비교 시연을 위한 도구다. **입력 비교**에서 진행률과 위험 점수 바, 추론 시간, 이벤트 32개를 확인할 수 있다. **모델 구조**에서는 입력 행렬 32×2, 실제 특성 5개, 가중치별 기여, 합산과 시그모이드를 단계별로 재생한다. 노드를 선택하거나 입력 간격을 바꾸면 실제 계산값과 점수가 갱신된다. `inspector.onnx`는 중간값을 보여주기 위한 사본이며 C에는 원본 `keyper-context-timing.onnx`를 넣는다. 타이핑 데이터는 현재 브라우저 메모리에서 처리된다.
 
 ## 로컬에서 실행
 
@@ -28,6 +30,8 @@ node --test tests/context.test.mjs
 cc -std=c11 -Wall -Wextra -Werror -Iintegration tests/context_test.c integration/keyper_context.c -lm -o /tmp/keyper-context-test
 /tmp/keyper-context-test
 python3 -m pip install -r model/requirements.txt
+python3 model/export_inspector.py
+python3 tests/inspector_test.py
 python3 model/train.py
 python3 model/evaluate_prosody.py
 ```
