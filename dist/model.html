@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Keyper 입력 전처리, ONNX 모델, C 경보 판단 흐름">
+  <title>모델 구조 · Keyper Context Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="./" class="brand"><span class="mark" aria-hidden="true">K</span> Keyper</a>
+    <nav aria-label="주 메뉴"><a href="./">입력 비교</a><a href="./model.html" aria-current="page">모델 구조</a></nav>
+  </header>
+  <h1>모델 구조</h1>
+  <p class="intro">ONNX의 타이밍 점수와 Windows C 프로그램의 관측 신호가 경보 판단에서 만납니다.</p>
+
+  <section class="panel flow-diagram" aria-label="Keyper 모델과 경보 데이터 흐름">
+    <div class="flow-lane timing-lane">
+      <h2>ONNX 모델</h2>
+      <ol class="flow-nodes">
+        <li><strong>키 이벤트 32개</strong><span>장치별로 간격과 누름·뗌을 모아 <code>[1, 32, 2]</code> 텐서를 만듭니다.</span></li>
+        <li class="flow-arrow" aria-hidden="true">→</li>
+        <li><strong>타이밍 특성 5개</strong><span>전체와 짧은 구간의 속도·변동, 누름과 뗌의 비율 차이를 계산합니다.</span></li>
+        <li class="flow-arrow" aria-hidden="true">→</li>
+        <li><strong>로지스틱 회귀</strong><span>특성에 가중치를 곱해 더하고, 시그모이드로 0~1 점수를 냅니다.</span></li>
+      </ol>
+    </div>
+    <div class="flow-lane context-lane">
+      <h2>Windows C 프로그램</h2>
+      <ol class="flow-nodes">
+        <li><strong>Windows 관측 신호</strong><span>키보드별 연결·조합키와 PowerShell 등 셸 시작 기록을 받아옵니다.</span></li>
+        <li class="flow-arrow" aria-hidden="true">→</li>
+        <li><strong>시각 대조</strong><span>Windows 이벤트 로그의 시작 시각을 입력 관측 시각과 대조합니다.</span></li>
+        <li class="flow-arrow" aria-hidden="true">→</li>
+        <li><strong>후보 장치 판별</strong><span>조건에 맞는 장치가 하나인지 확인합니다.</span></li>
+      </ol>
+    </div>
+    <div class="flow-join" aria-hidden="true"><span></span></div>
+    <div class="flow-end">
+      <h2>경보 판단</h2>
+      <p>타이밍 점수와 관측 신호를 결합해 어떤 근거로 경보가 났는지 표시합니다.</p>
+      <ul><li>관찰</li><li>타이밍 경보</li><li>연결·조합키 주의</li><li>복합 경보</li></ul>
+    </div>
+  </section>
+
+  <section class="panel wide model-notes" aria-labelledby="inputs-detail">
+    <h2 id="inputs-detail">모델이 계산하는 값</h2>
+    <dl>
+      <div><dt>전체 속도와 변동</dt><dd>구간 전체의 평균 간격과 상대적 변동을 계산합니다.</dd></div>
+      <div><dt>짧은 구간의 속도와 변동</dt><dd>31개 간격 중 짧은 24개를 따로 요약합니다.</dd></div>
+      <div><dt>누름·뗌의 비율 차이</dt><dd>누름이 50%에서 얼마나 벗어나는지 계산합니다.</dd></div>
+    </dl>
+    <a href="./#explorer">입력 데이터와 가중치 보기</a>
+  </section>
+  <footer><a href="./">입력 비교로 돌아가기</a><a href="./model/keyper-context-timing.onnx" download>ONNX 받기</a><a href="./data/evaluation.json">평가 자료</a></footer>
+</main>
+</body>
+</html>
