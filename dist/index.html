@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Keyper ONNX 입력과 점수를 브라우저에서 비교하는 실험실">
+  <title>Keyper Context Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<main>
+  <header class="top">
+    <a href="./" class="brand">Keyper <span>Context Lab</span></a>
+    <span id="status" role="status">모델 불러오는 중</span>
+  </header>
+  <h1>입력과 경보를 비교하세요</h1>
+  <p class="intro">같은 ONNX 모델로 직접 타이핑과 합성 입력을 비교하고, 모델이 받은 숫자를 열어볼 수 있습니다.</p>
+  <div class="grid">
+    <section class="panel" id="live" aria-labelledby="live-title">
+      <h2 id="live-title">직접 입력</h2>
+      <div id="pad" role="region" tabindex="0" aria-label="키 입력 테스트 영역">
+        <strong>클릭하고 타이핑하세요</strong>
+        <small>키 값과 입력한 문장은 수집하지 않습니다.</small>
+      </div>
+      <p class="meta" id="count">0 / 32개 이벤트</p>
+      <div class="result"><output data-score>—</output><span>/ 100</span><span data-alert role="status">입력 대기</span></div>
+      <p class="meta"><span data-ms>—</span> ms 모델 추론 · <span data-e2e>—</span> ms 화면 반영 · <span data-span>—</span> ms 입력 구간</p>
+      <button data-inspect="live" disabled>직접 입력 데이터 보기</button>
+    </section>
+    <section class="panel" id="sim" aria-labelledby="sim-title">
+      <h2 id="sim-title">합성 입력</h2>
+      <label class="screen-reader" for="samples">테스트 표본</label>
+      <select id="samples" disabled></select>
+      <button id="run" class="primary" disabled>합성 입력 테스트</button>
+      <fieldset>
+        <legend>Windows 관측 신호 모의 입력</legend>
+        <label><input type="checkbox" id="arrival"> 최근 장치 연결</label>
+        <label><input type="checkbox" id="chord"> 조합키 관측</label>
+        <label><input type="checkbox" id="shell"> 셸 시작 기록</label>
+        <label><input type="checkbox" id="unique"> 후보 장치 하나</label>
+      </fieldset>
+      <div class="result"><output data-score>—</output><span>/ 100</span><span data-alert role="status">테스트 대기</span></div>
+      <p class="meta"><span data-ms>—</span> ms 모델 추론 · <span data-e2e>—</span> ms 화면 반영 · <span data-span>—</span> ms 입력 구간</p>
+      <button data-inspect="sim" disabled>합성 입력 데이터 보기</button>
+    </section>
+  </div>
+  <section class="panel wide" aria-labelledby="architecture">
+    <div class="section-head"><h2 id="architecture">모델 구조</h2><span id="threshold" class="meta"></span></div>
+    <ol class="flow">
+      <li><strong>32개 이벤트</strong><span>시간 간격과 누름·뗌</span></li>
+      <li><strong>시간 특성 5개</strong><span>전체·짧은 구간의 속도와 변동, 누름 비율</span></li>
+      <li><strong>로지스틱 회귀</strong><span>가중합을 0~1 점수로 변환</span></li>
+      <li><strong>경보 규칙</strong><span>모델 점수와 장치·조합키·셸 기록을 함께 판단</span></li>
+    </ol>
+    <details id="features"><summary>최근에 선택한 입력의 특성과 가중치</summary><div id="feature-table" class="table-wrap"></div></details>
+  </section>
+  <section class="panel wide" id="explorer" aria-labelledby="explorer-title">
+    <div class="section-head"><h2 id="explorer-title">입력 데이터</h2><a download href="./data/synthetic-timing.npz">전체 합성 데이터 받기</a></div>
+    <p id="source" class="meta">직접 또는 합성 입력을 테스트한 뒤 데이터 보기 버튼을 누르세요.</p>
+    <div id="chart" aria-label="입력 이벤트 간격" role="img" hidden></div>
+    <details id="raw"><summary>이벤트별 간격과 ONNX에 들어간 값</summary><div id="event-table" class="table-wrap"></div></details>
+  </section>
+  <footer><span>브라우저에서 실행 · 합성 데이터로 학습한 모델</span><a href="./model/keyper-context-timing.onnx" download>ONNX 받기</a><a href="./data/evaluation.json">평가 자료</a></footer>
+</main>
+</body>
+</html>

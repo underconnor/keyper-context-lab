@@ -1,0 +1,79 @@
+{
+  "experiment": "Independent normal-only benchmark, run after model and thresholds froze",
+  "source": {
+    "source": "https://data.mendeley.com/datasets/mzm86rcxxd/2",
+    "doi": "10.17632/mzm86rcxxd.2",
+    "license": "CC BY-NC 3.0",
+    "selected_members": 48,
+    "groups_with_windows": 48,
+    "timing_segments": 458,
+    "windows": 3866,
+    "transferred_bytes": 100864680,
+    "scope": "human-only, timing/action only, CRC-checked ZIP members"
+  },
+  "results": {
+    "regularity_previous": {
+      "sha256": "2b47720af9744370dac54bf08d5f32bc9c6d527f2cdf4b51101a8b86095209a0",
+      "windows": 3866,
+      "sensitivities": {
+        "low": {
+          "threshold": 0.8295,
+          "false_windows": 0
+        },
+        "medium": {
+          "threshold": 0.5333,
+          "false_windows": 9
+        },
+        "high": {
+          "threshold": 0.401,
+          "false_windows": 27
+        }
+      }
+    },
+    "hid_robust_private_research": {
+      "sha256": "0265aae26169f7f5cc3a387d290b5adfdc217be7f1734a88264f3722d9645e86",
+      "windows": 3866,
+      "sensitivities": {
+        "low": {
+          "threshold": 0.524,
+          "false_windows": 0
+        },
+        "medium": {
+          "threshold": 0.2951,
+          "false_windows": 1
+        },
+        "high": {
+          "threshold": 0.1952,
+          "false_windows": 17
+        }
+      }
+    },
+    "context_public_synthetic_only": {
+      "sha256": "ec7f85fdd24ed262698da8e5c623af862315c90d5abdf9ca5dd94309081b9898",
+      "windows": 3866,
+      "sensitivities": {
+        "low": {
+          "threshold": 0.4633,
+          "false_windows": 0
+        },
+        "medium": {
+          "threshold": 0.2369,
+          "false_windows": 0
+        },
+        "high": {
+          "threshold": 0.1241,
+          "false_windows": 4
+        }
+      }
+    }
+  },
+  "limits": [
+    "External human negatives only. Attack recall and real contextual alert rates are unmeasured.",
+    "Windows overlap and share source/task groups; do not treat windows as independent people.",
+    "Members are task/subject groups; physical keyboard identities and shell telemetry are unknown."
+  ],
+  "attribution": [
+    "Banerjee, Feng, Kang & Choi, EMNLP 2014 (https://aclanthology.org/D14-1155/)",
+    "Gonz\u00e1lez & Calot, Mendeley Data v2, DOI 10.17632/mzm86rcxxd.2"
+  ]
+}

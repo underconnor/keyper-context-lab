@@ -1,0 +1,30 @@
+{
+  "source": "synthetic-only",
+  "threshold": 0.2369,
+  "scenarios": {
+    "short_groups_and_pauses": {
+      "windows": 255,
+      "alerts": 255
+    },
+    "changing_rhythm": {
+      "windows": 255,
+      "alerts": 254
+    },
+    "coarse_timestamps": {
+      "windows": 255,
+      "alerts": 246
+    },
+    "combined_timing": {
+      "windows": 255,
+      "alerts": 204
+    },
+    "uneven_speed_control": {
+      "windows": 255,
+      "alerts": 27
+    },
+    "hold_repeat_control": {
+      "windows": 255,
+      "alerts": 7
+    }
+  }
+}
