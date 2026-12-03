@@ -1,22 +1,15 @@
-import * as ort from './vendor/ort.wasm.bundle.min.mjs';
-import { decide, summarize } from './context.mjs';
+import { loadModel, setupVersionSelector, describeVersion, sampleTitle } from './model-catalog.mjs';
+import { decide } from './context.mjs';
 import { createCollector } from './capture.mjs';
 
 const one = selector => document.querySelector(selector);
-const lookup = {
-  short_groups_and_pauses: '입력 묶음과 짧은 대기',
-  changing_rhythm: '중간에 속도가 바뀌는 입력',
-  coarse_timestamps: '측정 시각이 뭉친 입력',
-  combined_timing: '여러 패턴을 합친 별도 테스트',
-  uneven_speed_control: '대조군 · 속도는 비슷하지만 불규칙한 입력',
-  hold_repeat_control: '대조군 · 길게 누르기와 반복 입력',
-};
 const notices = { observe: '관찰', timing: '타이밍 경보', context: '연결·조합키 주의', combined: '복합 경보' };
 const recent = {};
 const requests = { live: 0, sim: 0 };
 const pad = one('#pad');
 const run = one('#run');
-let config, samples, session, collector, inspected;
+let config, samples, engine, collector, inspected;
+const versionKey = setupVersionSelector();
 
 function table(target, header, rows) {
   const grid = document.createElement('table');
@@ -49,11 +42,12 @@ function inspect(kind, scroll = true) {
     bar.title = (index + 1) + '번째 이벤트 · ' + delta + ' µs';
     return bar;
   }));
+  chart.style.setProperty('--event-count', config.window);
   chart.hidden = false;
   table(one('#event-table'), ['이벤트', '간격 (µs)', 'ONNX 간격 값', '누름·뗌 값'],
         deltaUs.map((delta, i) => [i + 1, delta, (delta / (1000 * config.scaleMs)).toFixed(6), actions[i]]));
   table(one('#feature-table'), ['특성', '계산값', '가중치', '점수 계산에 더해지는 값'],
-        summarize(deltaUs, actions).map((value, i) => [
+        selected.features.map((value, i) => [
           config.featureNames[i], value.toFixed(5), config.coefficients[i].toFixed(5),
           (value * config.coefficients[i]).toFixed(5),
         ]).concat([['절편', '—', '—', config.intercept.toFixed(5)]]));
@@ -85,21 +79,16 @@ async function score(kind, window, title) {
   const pane = one('#' + kind);
   const alert = pane.querySelector('[data-alert]');
   try {
-    const input = new Float32Array(config.window * 2);
-    for (let i = 0; i < config.window; i++) {
-      input[2 * i] = window.deltaUs[i] / (1000 * config.scaleMs);
-      input[2 * i + 1] = window.actions[i];
-    }
-    const inferenceStart = performance.now();
-    const result = await session.run({ events: new ort.Tensor('float32', input, [1, config.window, 2]) });
-    const elapsed = performance.now() - inferenceStart;
+    const result = await engine.predict(window);
+    const elapsed = result.elapsed;
     if (ticket !== requests[kind]) return;
-    const value = result.risk_score.data[0];
+    const value = result.score;
     if (!Number.isFinite(value) || value < 0 || value > 1) throw new Error('Invalid model output');
-    recent[kind] = { ...window, title, score: value };
+    recent[kind] = { ...window, title, score: value, features: result.features };
     const displayed = (value * 100).toFixed(2);
     const meter = pane.querySelector('[data-meter]');
     pane.querySelector('[data-score]').textContent = displayed;
+    pane.querySelector('[data-score]').dataset.score = value;
     pane.querySelector('[data-fill]').style.width = value * 100 + '%';
     meter.setAttribute('aria-valuenow', displayed);
     meter.removeAttribute('aria-valuetext');
@@ -170,35 +159,25 @@ one('#reset').addEventListener('click', () => {
 run.addEventListener('click', async () => {
   run.disabled = true;
   const sample = samples[Number(one('#samples').value)];
-  try { await score('sim', sample, lookup[sample.scenario]); }
+  try { await score('sim', sample, sampleTitle(sample)); }
   finally { run.disabled = false; }
 });
 
 try {
-  ort.env.wasm.numThreads = 1;
-  ort.env.wasm.wasmPaths = new URL('./vendor/', import.meta.url).href;
-  const get = async path => {
-    const response = await fetch(path);
-    if (!response.ok) throw new Error('Asset unavailable: ' + path);
-    return response.json();
-  };
-  [config, samples, session] = await Promise.all([
-    get('./model/config.json'), get('./data/examples.json'),
-    ort.InferenceSession.create(new URL('./model/keyper-context-timing.onnx', import.meta.url).href,
-                                { executionProviders: ['wasm'] }),
-  ]);
-  const warm = new ort.Tensor('float32', new Float32Array(config.window * 2), [1, config.window, 2]);
-  await session.run({ events: warm });
+  engine = await loadModel(versionKey);
+  ({ config, samples } = engine);
+  describeVersion(config);
   collector = createCollector({ windowSize: config.window, stride: config.stride, maxGapUs: config.maxGapUs });
   one('#progress').max = config.window;
   setProgress(0);
-  one('#samples').replaceChildren(...samples.map((sample, index) => new Option(lookup[sample.scenario], index)));
+  one('#samples').replaceChildren(...samples.map((sample, index) => new Option(sampleTitle(sample), index)));
   one('#samples').disabled = false;
   one('#reset').disabled = false;
   run.disabled = false;
   one('#status').textContent = 'ONNX Runtime 준비됨';
   const cutoff = config.thresholds.medium * 100;
   one('#threshold').textContent = '중간 민감도 · 경보 기준 ' + cutoff.toFixed(2);
+  one('#sim-note').textContent = `선택한 버전의 기준 입력 ${samples.length}개 · 성능 평가용 데이터가 아닙니다.`;
   for (const marker of document.querySelectorAll('[data-marker]')) marker.style.left = cutoff + '%';
 } catch (error) {
   console.error(error);

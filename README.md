@@ -1,39 +1,40 @@
-# Keyper Context Lab
+# Keyper v1 · v2 모델 비교
 
-실제 Keyper 실행 구조는 **C 프로그램 → ONNX Runtime C API → 점수·경보**다. C 프로그램은 ONNX와 INI를 로컬에서 읽으며 웹이나 서버를 필요로 하지 않는다. 장치마다 입력 버퍼를 분리하고 ORT 세션 하나를 분석 워커에서 재사용한다. 자세한 계약은 [C 인수인계](integration/HANDOFF.md)를 따른다.
+웹 상단에서 **v1 / v2**를 선택한다. 기본값은 첨부된 v2다. 입력 비교와 모델 구조 페이지를 오가도 선택이 URL에 유지된다. 버전을 바꾸면 입력 버퍼와 점수가 초기화된다.
 
-이 저장소의 웹 화면은 팀 설명과 비교 시연을 위한 도구다. **입력 비교**에서 진행률과 위험 점수 바, 추론 시간, 이벤트 32개를 확인할 수 있다. **모델 구조**에서는 입력 행렬 32×2, 실제 특성 5개, 가중치별 기여, 합산과 시그모이드를 단계별로 재생한다. 노드를 선택하거나 입력 간격을 바꾸면 실제 계산값과 점수가 갱신된다. `inspector.onnx`는 중간값을 보여주기 위한 사본이며 C에는 원본 `keyper-context-timing.onnx`를 넣는다. 타이핑 데이터는 현재 브라우저 메모리에서 처리된다.
+| 모델 | 입력 | 특징 | 이동 간격 | 초기화 공백 |
+| --- | --- | --- | --- | --- |
+| v1 `keyper-regularity-1` | float32 [1,32,2] | 평균 속도, 상대 변동, 누름 비율의 불균형 | 16 | 3초 초과 |
+| v2 `keyper-regularity-2` | float32 [1,16,2] | 중앙값, 누름·뗌 그룹별 대표값·MAD, 누름 비율의 불균형 | 8 | 10초 초과 |
 
-## 로컬에서 실행
+두 모델은 모두 로지스틱 회귀다. `Keyper_AI모델병합_수정.zip`과 `Keyper_AI모델v2.zip`의 모델·INI를 그대로 복사했다. 두 C 계약의 예제 경보 기준은 낮음 0.85 / 중간 0.70 / 높음 0.55이며, 이번 웹 수정에서 재학습이나 임계값 보정은 하지 않았다. 이전 웹의 5개 특징 연구 모델은 `dist/model/`에 보관하며 v1로 표시하지 않는다.
 
-저장소 또는 ZIP을 푼 폴더에서 아래 명령을 실행한다.
+## 화면
+
+- **입력 비교**: 직접 타이핑과 선택한 버전의 합성 기준 표본을 채점한다. 점수 바, 진행률, 원본 ONNX 추론 시간, 화면 반영 시간과 입력 행을 확인할 수 있다.
+- **모델 구조**: 실제 ONNX의 중간 특징, 가중치, 기여, 합산과 시그모이드를 재생한다. 이벤트 간격을 조절하면 재계산한다. v2의 제외 마스크도 실제 ONNX 출력으로 표시한다.
+- 키 이름과 문자열은 수집하지 않는다. 타이핑은 현재 브라우저 메모리에서 처리된다. Windows 관측 체크박스는 추가 연동을 설명하는 모의 규칙이며, 실제 C 앱의 셸 관측 연동을 검증한 기능이 아니다.
+
+## C 프로그램에서 사용
+
+실제 실행은 **C → ONNX Runtime C API → 점수**이며 웹·서버가 필요 없다. `dist/models/v1/` 또는 `dist/models/v2/`의 `model.onnx`와 `model.ini`를 함께 사용한다. 입력 이름은 `events`, 출력은 `risk_score`이며, `delta_ms/100`과 누름 1 / 뗌 0을 넣는다. 자세한 내용은 [버전별 계약](integration/VERSIONS.md)을 참고한다. `inspector.onnx`는 중간값을 보여주는 웹 전용 사본이므로 단일 출력 C 어댑터에는 넣지 않는다.
+
+## 로컬 실행
 
 ```sh
 python3 -m http.server 8879 --bind 127.0.0.1 --directory dist
 ```
 
-브라우저에서 [로컬 테스트 화면](http://127.0.0.1:8879/)을 연다. 직접 입력은 키 누름·뗌 동작이 32개 쌓이면 첫 분석이 나오고 이후 16개마다 갱신한다. 합성 입력은 표본을 골라 버튼으로 채점한다. 오른쪽 네 체크박스는 Windows에서 넘어올 관측 신호를 브라우저에서 모의 입력한다.
+[입력 비교](http://127.0.0.1:8879/?version=v2), [구조 시각화](http://127.0.0.1:8879/model.html?version=v2)를 연다.
 
-## 모델과 자료
-
-- `dist/model/keyper-context-timing.onnx`와 `.ini`를 Windows 앱의 ONNX 모드에서 사용한다.
-- 공개 모델은 `dist/data/synthetic-timing.npz`의 학습 분할 2,700구간으로 학습했다. NPZ에는 시간 간격, 누름·뗌, 분할, 모의 시나리오, 연구용 라벨이 있다.
-- `dist/data/examples.json`은 평가 분할에서 선택한 시연 입력과 CPU 기준 점수다.
-- [팀 C 프로그램 인수인계](integration/HANDOFF.md)에 입출력 계약, 장치 상태, 경보 규칙, Windows 검증 순서가 있다.
-
-공개 데이터셋 PROSODY의 사람 타이핑 48개 원본 표본에서 겹침이 있는 3,866개 구간을 독립 평가했다. 중간 민감도에서 기존 모델 9건, HID 연구 모델 1건, 공개 모델 0건의 경보가 나왔다. 기존 팀 Windows 자료를 다시 확인했을 때 공개 모델은 일반 타이핑 177개 구간에서 0건, 길게 누르기 23개 구간에서 11건의 경보가 나왔다. 합성 평가와 출처·검증 범위는 [평가 문서](integration/EVALUATION.md)에 있다.
-
-## 개발 검증
+## 검증과 재생성
 
 ```sh
-node --test tests/context.test.mjs
-cc -std=c11 -Wall -Wextra -Werror -Iintegration tests/context_test.c integration/keyper_context.c -lm -o /tmp/keyper-context-test
-/tmp/keyper-context-test
 python3 -m pip install -r model/requirements.txt
-python3 model/export_inspector.py
-python3 tests/inspector_test.py
-python3 model/train.py
-python3 model/evaluate_prosody.py
+python3 tests/version_models_test.py
+python3 model/build_version_assets.py /path/to/v1.zip /path/to/v2.zip
 ```
 
-시연에 포함된 ONNX Runtime Web 1.23.2의 배포 조건은 `dist/vendor/`의 라이선스와 제3자 고지를 확인한다.
+v1 9개, v2 14개의 첨부 기준 입력을 CPU와 브라우저에서 확인했다. 이는 수치 일치 검사이며 실제 공격 탐지율 평가가 아니다. 버전마다 입력 길이와 표본이 달라 두 점수를 동일 구간에 대한 일대일 비교로 해석해서는 안 된다. 입력 비교의 데이터 링크는 선택한 버전의 기준 표본을 제공한다. 과거 연구 모델의 학습·독립 평가 자료는 `integration/EVALUATION.md`에 남아 있으며 현재 두 C 계약에 대한 새 평가 결과가 아니다.
+
+ONNX Runtime Web 1.23.2 배포 고지는 `dist/vendor/`에 있다.

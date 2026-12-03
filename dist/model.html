@@ -13,10 +13,16 @@
 <main class="model-main">
   <header class="top">
     <a href="./" class="brand"><span class="mark" aria-hidden="true">K</span> Keyper</a>
-    <nav aria-label="주 메뉴"><a href="./">입력 비교</a><a href="./model.html" aria-current="page">모델 구조</a></nav>
+    <nav aria-label="주 메뉴"><a data-version-link href="./">입력 비교</a><a href="./model.html" aria-current="page">모델 구조</a></nav>
     <span id="model-status" role="status">모델 불러오는 중</span>
   </header>
-  <div class="model-heading"><div><p class="eyebrow">INSIDE THE MODEL</p><h1>입력에서 점수까지</h1></div><span class="model-tag">로지스틱 회귀 · 특성 5개</span></div>
+  <section class="model-selection" aria-label="모델 버전 선택">
+    <label for="model-version">모델 버전 <select id="model-version"><option value="v1">v1 · 32개 이벤트 / 특징 3개</option><option value="v2" selected>v2 · 16개 이벤트 / 특징 6개</option></select></label>
+    <span>두 버전 모두 로지스틱 회귀 · 전환하면 현재 입력이 초기화됩니다.</span>
+    <p id="version-details">선택한 모델을 불러오는 중입니다.</p><p id="version-note"></p>
+  </section>
+
+  <div class="model-heading"><div><p class="eyebrow">INSIDE THE MODEL</p><h1>입력에서 점수까지</h1></div><span class="model-tag">로지스틱 회귀</span></div>
   <p class="intro">C 프로그램이 만든 입력이 ONNX 안에서 어떻게 계산되는지, 실제 숫자를 따라가 보세요.</p>
   <div class="native-strip"><strong>C 프로그램 안에서 실행</strong><span>장치별 입력 수집 → 텐서 → ONNX Runtime C API → 점수·경보</span><small>브라우저와 서버는 실제 프로그램의 실행에 필요하지 않습니다.</small></div>
   <section class="panel visual-panel" aria-label="모델 연산 시각화">
@@ -25,11 +31,11 @@
       <div class="play-controls"><button id="play" class="primary" disabled>계산 재생</button><button id="next-step" disabled>다음 단계</button><button id="show-all" disabled>전체 보기</button></div>
     </div>
     <div class="step-tabs" role="group" aria-label="계산 단계">
-      <button data-step="0" disabled>입력 32개</button><button data-step="1" disabled>특성 5개</button><button data-step="2" disabled>가중치 곱하기</button><button data-step="3" disabled>모두 더하기</button><button data-step="4" disabled>점수 출력</button>
+      <button data-step="0" disabled>입력 준비</button><button data-step="1" disabled>특성 추출</button><button data-step="2" disabled>가중치 곱하기</button><button data-step="3" disabled>모두 더하기</button><button data-step="4" disabled>점수 출력</button>
     </div>
     <div class="diagram-scroll" tabindex="0" role="region" aria-label="모델 그래프. 작은 화면에서는 가로로 스크롤하세요.">
       <svg id="network" viewBox="0 0 1230 535" aria-labelledby="graph-title graph-desc">
-        <title id="graph-title">Keyper 모델 구조</title><desc id="graph-desc">입력 행렬에서 다섯 특성으로, 각 특성과 가중치의 곱에서 합산과 시그모이드 출력으로 이어집니다. 노드를 선택하면 실제 값을 확인할 수 있습니다.</desc>
+        <title id="graph-title">Keyper 모델 구조</title><desc id="graph-desc">입력 행렬에서 통계 특성으로, 각 특성과 가중치의 곱에서 합산과 시그모이드 출력으로 이어집니다. 노드를 선택하면 실제 값을 확인할 수 있습니다.</desc>
         <defs><pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#244057"/></pattern></defs>
         <rect width="1230" height="535" fill="url(#dots)"/>
         <g id="wires"></g><g id="input-layer"></g><g id="feature-layer"></g><g id="weight-layer"></g><g id="sum-layer"></g><g id="output-layer"></g>
@@ -38,6 +44,7 @@
     <div class="visual-legend"><span><i class="legend-teal"></i>입력·중간값</span><span><i class="legend-blue"></i>합계를 낮추는 기여</span><span><i class="legend-orange"></i>합계를 높이는 기여</span><span>선의 굵기 = 기여의 크기</span></div>
     <div id="step-explanation" class="step-explanation" aria-live="polite">준비 중입니다.</div>
   </section>
+  <section class="panel wide preprocessing"><h2>선택한 모델의 특징 계산</h2><p id="preprocess-summary"></p><p id="preprocess-note" class="meta"></p></section>
   <div class="inspector-grid">
     <section class="panel detail-panel" aria-labelledby="detail-title">
       <p class="eyebrow">SELECTED VALUE</p><h2 id="detail-title">입력 이벤트 1</h2><p id="detail-body"></p><code id="detail-formula"></code>
@@ -51,9 +58,9 @@
       <dl class="native-values"><div><dt>출력</dt><dd>risk_score · float32 [1,1]</dd></div><div><dt>원본과 중간값 출력판의 차이</dt><dd id="trace-check">—</dd></div></dl>
     </section>
   </div>
-  <section class="panel wide" aria-labelledby="native-context"><h2 id="native-context">PowerShell 실행·연결 직후 동작은 C에서 함께 판단</h2><p>이 ONNX에는 시간 간격과 누름·뗌이 들어갑니다. 셸 실행, 연결 직후의 조합키, 후보 장치가 하나인지 여부는 C 프로그램의 관측 정보로 받아 모델 점수와 함께 경보를 판단합니다.</p></section>
+  <section class="panel wide" aria-labelledby="native-context"><h2 id="native-context">명령어 의미와 프로그램 실행은 별도 관측이 필요합니다</h2><p>두 모델 모두 시간 간격과 누름·뗌을 요약합니다. PowerShell 실행이나 명령어의 의미는 알 수 없습니다. 이 맥락을 판단하려면 C 프로그램에서 별도로 관측하고 연동해야 합니다. 입력 비교의 체크박스는 이 연동을 설명하는 모의 규칙입니다.</p></section>
   <details class="panel wide" id="numeric-details"><summary>모든 값과 계산식 펼치기</summary><div class="table-wrap"><table><thead><tr><th>특성</th><th>특성값 x</th><th>학습한 가중치 w</th><th>기여 x × w</th></tr></thead><tbody id="trace-table"></tbody></table></div><p id="sum-formula" class="formula"></p><p class="meta">표시값은 소수점 아래를 반올림합니다. 중간값은 동일한 그래프에 출력을 추가한 시각화용 사본에서 읽고, 최종 점수는 원본 ONNX로 계산합니다. 연결선은 데이터 흐름이며 Attention이 아닙니다.</p></details>
-  <footer><a href="./">입력 비교</a><a href="./model/keyper-context-timing.onnx" download>ONNX 받기</a><a href="./model/keyper-context-timing.ini" download>C 입력 계약 INI</a><span>기존 모델·가중치 유지</span></footer>
+  <footer><a data-version-link href="./">입력 비교</a><a data-model-file="model.onnx" href="./models/v2/model.onnx" download>ONNX 받기</a><a data-model-file="model.ini" href="./models/v2/model.ini" download>C 입력 계약 INI</a><span>기존 모델·가중치 유지</span></footer>
 </main>
 <script type="module" src="./model-view.mjs"></script>
 </body>

@@ -1,0 +1,14 @@
+{
+  "version": "keyper-regularity-1",
+  "source": "Supplied ZIP model_reference.csv; synthetic reference fixtures, not independent performance evaluation.",
+  "referenceCases": 9,
+  "onnxRuntime": "1.19.2",
+  "modelSha256": "2b47720af9744370dac54bf08d5f32bc9c6d527f2cdf4b51101a8b86095209a0",
+  "thresholds": {
+    "low": 0.85,
+    "medium": 0.7,
+    "high": 0.55
+  },
+  "thresholdStatus": "Inherited example thresholds; no new training or calibration.",
+  "modelUnmodified": true
+}
